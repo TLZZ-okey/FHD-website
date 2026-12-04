@@ -4,7 +4,12 @@
 #   http://<adresse-du-serveur>:8002  ->  fhdeserable-v2  thème Canadiens   (branche theme-canadiens)
 #   http://<adresse-du-serveur>:8003  ->  fhdeserable-v3  thème Noir        (branche theme-noir)
 #
-# Prérequis : ./deploy/versions.sh (prépare versions/*), deploy/daemon.json et
+# Administration (ajout de livres, dates d'agenda, articles de presse) :
+#   http://<adresse-du-serveur>:8010/<chemin secret>/   ->  fhdeserable-admin
+# Le contenu modifié est rangé dans le volume « contenu », lu par les trois sites.
+#
+# Prérequis : ./deploy/versions.sh (prépare versions/*), ./deploy/initialiser-admin.sh
+# (crée deploy/admin.env), deploy/daemon.json et
 # deploy/nftables.conf installés sur le serveur (voir DEPLOIEMENT.md).
 
 services:
@@ -15,6 +20,9 @@ services:
     restart: unless-stopped
     ports: ["8001:80"]
     networks: [fhd]
+    volumes:
+      - contenu:/srv/contenu:ro   # contenu géré par l'administration (lecture seule)
+    depends_on: [admin]           # l'administration prépare le volume partagé en premier
 
   site-v2:
     build: ./versions/theme-canadiens
@@ -23,6 +31,9 @@ services:
     restart: unless-stopped
     ports: ["8002:80"]
     networks: [fhd]
+    volumes:
+      - contenu:/srv/contenu:ro   # contenu géré par l'administration (lecture seule)
+    depends_on: [admin]           # l'administration prépare le volume partagé en premier
 
   site-v3:
     build: ./versions/theme-noir
@@ -31,6 +42,31 @@ services:
     restart: unless-stopped
     ports: ["8003:80"]
     networks: [fhd]
+    volumes:
+      - contenu:/srv/contenu:ro   # contenu géré par l'administration (lecture seule)
+    depends_on: [admin]           # l'administration prépare le volume partagé en premier
+
+  admin:
+    build:
+      context: .
+      dockerfile: admin/Dockerfile
+    image: fhdeserable-admin
+    container_name: fhdeserable-admin
+    restart: unless-stopped
+    env_file: deploy/admin.env      # créé par ./deploy/initialiser-admin.sh (jamais commité)
+    ports: ["8010:8080"]
+    networks: [fhd]
+    volumes:
+      - contenu:/srv/contenu        # seul conteneur autorisé à écrire le contenu
+    # Durcissement : système de fichiers en lecture seule, aucun privilège
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  contenu:
+    name: fhdeserable-contenu
 
 # Réseau aux noms fixes, pour que deploy/nftables.conf puisse le désigner :
 # interface « br-fhd », adresses 172.30.0.0/24.

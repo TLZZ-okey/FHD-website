@@ -3,3 +3,5 @@
 docker-compose.yml
 Dockerfile
 versions
+deploy/admin.env
+_site

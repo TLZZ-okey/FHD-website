@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Administration — François-Henri Désérable</title>
+<link rel="stylesheet" href="admin.css">
+<script src="admin.js" defer></script>
+</head>
+<body>
+<header class="barre">
+  <div class="marque">Administration <span>· François-Henri Désérable</span></div>
+  <div class="compte" id="compte" hidden>
+    <span id="nom-utilisateur"></span>
+    <a id="lien-export" href="api/export" download>Télécharger data.js</a>
+    <button type="button" id="bouton-deconnexion" class="discret">Se déconnecter</button>
+  </div>
+</header>
+
+<div id="alerte-test" class="alerte" hidden>
+  Compte de test (mot de passe « password ») : changez-le avec <code>deploy/initialiser-admin.sh</code> avant toute mise en ligne.
+</div>
+<div id="message" class="message" role="status" aria-live="polite" hidden></div>
+
+<!-- ============ Connexion ============ -->
+<main id="vue-connexion" class="connexion" hidden>
+  <form id="form-connexion" class="carte" autocomplete="on">
+    <h1>Connexion</h1>
+    <label>Identifiant
+      <input name="utilisateur" autocomplete="username" required maxlength="64">
+    </label>
+    <label>Mot de passe
+      <input name="motDePasse" type="password" autocomplete="current-password" required maxlength="256">
+    </label>
+    <button type="submit">Se connecter</button>
+  </form>
+</main>
+
+<!-- ============ Tableau de bord ============ -->
+<main id="vue-admin" hidden>
+  <nav class="onglets" role="tablist">
+    <button type="button" role="tab" data-onglet="livres" aria-selected="true">Livres</button>
+    <button type="button" role="tab" data-onglet="agenda" aria-selected="false">Agenda</button>
+    <button type="button" role="tab" data-onglet="presse" aria-selected="false">Presse</button>
+  </nav>
+
+  <!-- Livres -->
+  <section id="onglet-livres" class="onglet">
+    <form id="form-livre" class="carte">
+      <h2>Ajouter un livre</h2>
+      <div class="grille">
+        <label class="large">Titre *<input name="titre" required maxlength="150"></label>
+        <label class="large">Sous-titre<input name="sousTitre" maxlength="200"></label>
+        <label>Année *<input name="annee" type="number" min="1900" max="2100" required></label>
+        <label>Date de parution<input name="parution" maxlength="40" placeholder="ex. 20 août 2026"></label>
+        <label>Genre *<input name="genre" list="genres" required maxlength="40" value="Roman"></label>
+        <label>Éditeur<input name="editeur" maxlength="80" value="Gallimard"></label>
+        <label class="large">Résumé (4e de couverture) *<textarea name="resume" rows="7" required maxlength="4000" placeholder="Un paragraphe par ligne."></textarea></label>
+        <label class="large">Prix littéraires<textarea name="prix" rows="2" maxlength="1000" placeholder="Un prix par ligne, ex. Prix Renaudot 2026"></textarea></label>
+        <label>Photo de couverture * <small>JPEG, PNG ou WebP, 5 Mo max.</small>
+          <input name="image" type="file" accept="image/jpeg,image/png,image/webp" required>
+        </label>
+        <div class="apercu"><img id="apercu-image" alt="Aperçu de la couverture" hidden></div>
+      </div>
+      <button type="submit">Ajouter le livre</button>
+    </form>
+    <div class="carte">
+      <h2>Livres publiés</h2>
+      <ul id="liste-livres" class="liste"></ul>
+    </div>
+  </section>
+
+  <!-- Agenda -->
+  <section id="onglet-agenda" class="onglet" hidden>
+    <form id="form-agenda" class="carte">
+      <h2>Ajouter une date</h2>
+      <div class="grille">
+        <label>Date *<input name="date" type="date" required></label>
+        <label>Heure<input name="heure" maxlength="30" placeholder="ex. 18h30"></label>
+        <label>Type *<input name="type" list="types-evenement" required maxlength="60" value="Rencontre"></label>
+        <label class="large">Titre *<input name="titre" required maxlength="200" placeholder="ex. François-Henri Désérable à la librairie…"></label>
+        <label>Lieu *<input name="lieu" required maxlength="120" placeholder="ex. Librairie Masséna"></label>
+        <label>Adresse<input name="adresse" maxlength="200" placeholder="ex. 55 rue Gioffredo"></label>
+        <label>Ville *<input name="ville" required maxlength="80" placeholder="ex. 06000 Nice"></label>
+        <label>Lien (facultatif)<input name="url" type="url" maxlength="500" placeholder="https://…"></label>
+      </div>
+      <button type="submit">Ajouter la date</button>
+    </form>
+    <div class="carte">
+      <h2>Dates de l'agenda</h2>
+      <ul id="liste-agenda" class="liste"></ul>
+    </div>
+  </section>
+
+  <!-- Presse -->
+  <section id="onglet-presse" class="onglet" hidden>
+    <form id="form-presse" class="carte">
+      <h2>Ajouter un article de presse</h2>
+      <div class="grille">
+        <label>Média *<input name="media" required maxlength="120" placeholder="ex. Le Monde"></label>
+        <label>Date *<input name="date" required maxlength="40" placeholder="ex. 3 novembre 2026"></label>
+        <label class="large">Titre de l'article *<input name="titre" required maxlength="250"></label>
+        <label class="large">Extrait / résumé<textarea name="extrait" rows="3" maxlength="600"></textarea></label>
+        <label>Livre concerné<select name="livre" id="choix-livre"><option value="">— aucun —</option></select></label>
+        <label>Lien vers l'article<input name="url" type="url" maxlength="500" placeholder="https://…"></label>
+      </div>
+      <button type="submit">Ajouter l'article</button>
+    </form>
+    <div class="carte">
+      <h2>Articles publiés</h2>
+      <ul id="liste-presse" class="liste"></ul>
+    </div>
+  </section>
+</main>
+
+<datalist id="genres"><option value="Roman"><option value="Récit"><option value="Récit de voyage"><option value="Récits"><option value="Nouvelles"><option value="Essai"></datalist>
+<datalist id="types-evenement"><option value="Rencontre"><option value="Rencontre & dédicace"><option value="Dédicace"><option value="Salon du livre"><option value="Parution"><option value="Prix littéraire"></datalist>
+</body>
+</html>

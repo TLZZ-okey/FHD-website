@@ -4,3 +4,5 @@ docker-compose.yml
 Dockerfile
 fonts/*.txt
 versions
+deploy/admin.env
+_site

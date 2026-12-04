@@ -10,6 +10,9 @@ Trois versions du site, chacune dans son conteneur Docker, chacune sur son port 
 
 (remplacez `192.168.1.50` par l'adresse de votre serveur)
 
+Une **page d'administration** (port **8010**, adresse secrète) permet d'ajouter des
+livres, des dates d'agenda et des articles de presse : voir **ADMINISTRATION.md**.
+
 Docker **ne crée aucune règle de pare-feu** : c'est le fichier nftables fourni qui ouvre
 les ports 8001 à 8003 au réseau de la maison.
 
@@ -20,6 +23,8 @@ les ports 8001 à 8003 au réseau de la maison.
 | `Dockerfile`, `deploy/nginx.conf` | Image et serveur web d'une version du site |
 | `deploy/daemon.json` | Configuration de Docker : ne plus toucher au pare-feu |
 | `deploy/nftables.conf` | Pare-feu du serveur (nftables uniquement) |
+| `admin/` | Page d'administration (serveur Node.js et interface) |
+| `deploy/initialiser-admin.sh` | Crée `deploy/admin.env` : compte et adresse secrète de l'administration |
 
 ---
 
@@ -77,6 +82,7 @@ Ce que fait ce pare-feu :
 | Tout ce qui entre est refusé par défaut… | sécurité |
 | …sauf les réponses aux connexions déjà ouvertes | fonctionnement normal |
 | …les ports **8001 à 8003** depuis `RESEAU_LOCAL` | accès aux trois sites depuis les appareils de la maison |
+| …le port **8010** depuis `RESEAU_LOCAL` | page d'administration |
 | …le port SSH | administration du serveur |
 | …le ping | diagnostic |
 | Trafic des conteneurs vers Internet autorisé, avec masquage d'adresse (NAT) | les conteneurs peuvent sortir |
@@ -90,8 +96,9 @@ Ce que fait ce pare-feu :
 ## 4. Lancer les sites
 
 ```bash
+./deploy/initialiser-admin.sh # une seule fois : compte de test admin / password (voir ADMINISTRATION.md)
 ./deploy/versions.sh          # récupère les 3 versions dans versions/
-docker compose up -d --build  # construit et lance les 3 conteneurs
+docker compose up -d --build  # construit et lance les 3 sites et l'administration
 ```
 
 Vérification sur le serveur lui-même :
@@ -105,7 +112,7 @@ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8003/   # 200
 Commandes utiles :
 
 ```bash
-docker compose ps                  # les 3 conteneurs tournent-ils ?
+docker compose ps                  # les 4 conteneurs tournent-ils ?
 docker compose logs -f site-v2     # journaux d'un site (site-v1, site-v2, site-v3)
 docker compose restart site-v2
 docker compose down                # tout arrêter
@@ -143,6 +150,7 @@ docker compose up -d --build  # reconstruit les conteneurs qui ont changé
 | Symptôme | Cause probable |
 |---|---|
 | Le site s'ouvre sur le serveur (`curl` ci-dessus) mais pas depuis un autre appareil | `RESEAU_LOCAL` ne correspond pas à votre réseau dans `/etc/nftables.conf`, ou le pare-feu n'est pas chargé (`sudo nft list ruleset`) ; un autre pare-feu (`ufw`, `firewalld`) est peut-être actif aussi |
+| `env file … admin.env not found` | Lancez d'abord `./deploy/initialiser-admin.sh` |
 | « Port 8001 is already allocated » | Un autre programme utilise ce port : `sudo ss -ltnp 'sport = :8001'` |
 | Rien ne répond, même sur le serveur | Les conteneurs ne tournent pas : `docker compose ps` et `docker compose logs` |
 | `docker compose up --build` échoue au téléchargement | Docker n'a plus accès à Internet : vérifiez la table `nat` du pare-feu (`sudo nft list table ip nat`) |

@@ -55,7 +55,7 @@ function verifierConfiguration() {
   const erreurs = [];
   if (!/^[a-z0-9-]{20,80}$/.test(CHEMIN)) erreurs.push('ADMIN_CHEMIN absent ou trop court (20 caractères a-z, 0-9, - au minimum)');
   if (!/^[A-Za-z0-9._@-]{3,64}$/.test(UTILISATEUR)) erreurs.push('ADMIN_UTILISATEUR absent ou invalide');
-  if (!/^scrypt\$\d+\$\d+\$\d+\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$/.test(HASH)) erreurs.push('ADMIN_MOT_DE_PASSE_HASH absent ou invalide');
+  if (!/^scrypt:\d+:\d+:\d+:[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+$/.test(HASH)) erreurs.push('ADMIN_MOT_DE_PASSE_HASH absent ou invalide');
   if (erreurs.length) {
     erreurs.forEach((e) => journal('configuration invalide : ' + e));
     journal('arrêt : lancez deploy/initialiser-admin.sh pour créer deploy/admin.env');
@@ -68,7 +68,7 @@ function scryptAsync(motDePasse, sel, longueur, options) {
   return new Promise((ok, ko) => crypto.scrypt(motDePasse, sel, longueur, options, (e, cle) => (e ? ko(e) : ok(cle))));
 }
 async function verifierMotDePasse(motDePasse) {
-  const [, n, r, p, selB64, hashB64] = HASH.split('$');
+  const [, n, r, p, selB64, hashB64] = HASH.split(':');
   const attendu = Buffer.from(hashB64, 'base64');
   const calcule = await scryptAsync(String(motDePasse), Buffer.from(selB64, 'base64'), attendu.length,
     { N: Number(n), r: Number(r), p: Number(p), maxmem: 256 * 1024 * 1024 });

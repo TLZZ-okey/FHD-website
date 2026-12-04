@@ -36,7 +36,7 @@ HASH=$(printf '%s' "$MOT_DE_PASSE" | docker run --rm -i node:22-alpine node -e '
   const c = require("crypto"); let s = ""; process.stdin.on("data", d => s += d).on("end", () => {
     const sel = c.randomBytes(16), N = 32768, r = 8, p = 1;
     const h = c.scryptSync(s, sel, 32, { N, r, p, maxmem: 256 * 1024 * 1024 });
-    process.stdout.write(["scrypt", N, r, p, sel.toString("base64"), h.toString("base64")].join("$"));
+    process.stdout.write(["scrypt", N, r, p, sel.toString("base64"), h.toString("base64")].join(":"));
   });')
 
 umask 077
